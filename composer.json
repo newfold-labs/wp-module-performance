@@ -37,7 +37,7 @@
         "newfold-labs/wp-module-context": "^1.0",
         "newfold-labs/wp-module-data": "^2.9",
         "newfold-labs/wp-module-features": "^1.5",
-        "newfold-labs/wp-module-htaccess": "^1.0",
+        "newfold-labs/wp-module-htaccess": "^1.1",
         "newfold-labs/wp-module-installer": "^1.7",
         "predis/predis": "3.8.0",
         "wp-cli/wp-config-transformer": "^1.4",
