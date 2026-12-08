@@ -33,19 +33,16 @@ namespace NewfoldLabs\WP\Module\Performance\Helpers {
 	use WP_Mock\Tools\TestCase;
 
 	/**
-	 * Tests for the HUAPI GET /performance/redis status client.
+	 * Tests for the HUAPI /performance/redis client.
 	 */
 	class HostingUapiClientTest extends TestCase {
 
 		public function setUp(): void {
 			WP_Mock::setUp();
 			WP_Mock::passthruFunction( '__' );
-			if ( ! defined( 'NFD_SITES_API' ) ) {
-				define( 'NFD_SITES_API', 'https://hosting.uapi.newfold.com/' );
-			}
 			WP_Mock::onFilter( 'newfold_performance_hosting_uapi_base_url' )
-				->with( 'https://hosting.uapi.newfold.com/' )
-				->reply( 'https://hosting.uapi.newfold.com/' );
+				->with( 'https://huapi.bh.hosting.newfold.com/' )
+				->reply( 'https://huapi.bh.hosting.newfold.com/' );
 			WP_Mock::onFilter( 'newfold_performance_hosting_uapi_request_timeout_seconds' )
 				->with( 30 )
 				->reply( 30 );
@@ -68,7 +65,7 @@ namespace NewfoldLabs\WP\Module\Performance\Helpers {
 				->once()
 				->andReturnUsing(
 					function ( $url, $args ) {
-						$this->assertStringEndsWith( 'v1/sites/12345/performance/redis', $url );
+						$this->assertSame( 'https://huapi.bh.hosting.newfold.com/v1/sites/12345/performance/redis', $url );
 						$this->assertSame( 'GET', $args['method'] );
 						$this->assertSame( 'Bearer jwt-token', $args['headers']['Authorization'] );
 						return array( 'stub' => true );
@@ -90,6 +87,28 @@ namespace NewfoldLabs\WP\Module\Performance\Helpers {
 
 			$this->assertIsArray( $result );
 			$this->assertTrue( $result['redis_service_active'] );
+		}
+
+		public function test_put_enables_redis_on_the_new_hostname(): void {
+			WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+			WP_Mock::onFilter( 'newfold_performance_hosting_uapi_redis_toggle_body' )
+				->with( array( 'state' => true ), '12345' )
+				->reply( array( 'state' => true ) );
+			WP_Mock::userFunction( 'wp_remote_request' )
+				->once()
+				->andReturnUsing(
+					function ( $url, $args ) {
+						$this->assertSame( 'https://huapi.bh.hosting.newfold.com/v1/sites/12345/performance/redis', $url );
+						$this->assertSame( 'PUT', $args['method'] );
+						$this->assertSame( 'Bearer jwt-token', $args['headers']['Authorization'] );
+						$this->assertSame( array( 'state' => true ), json_decode( $args['body'], true ) );
+						return array( 'stub' => true );
+					}
+				);
+			WP_Mock::userFunction( 'wp_remote_retrieve_response_code' )->andReturn( 204 );
+			WP_Mock::userFunction( 'wp_remote_retrieve_body' )->andReturn( '' );
+
+			$this->assertTrue( HostingUapiClient::put_site_performance_redis( 'jwt-token', '12345', true ) );
 		}
 
 		/**

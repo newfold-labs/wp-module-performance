@@ -15,7 +15,7 @@ final class SiteApisConfig {
 	public static function hosting_uapi_base_url(): string {
 		if ( ! defined( 'NFD_SITES_API' ) ) {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Platform constant.
-			define( 'NFD_SITES_API', 'https://hosting.uapi.newfold.com/' );
+			define( 'NFD_SITES_API', 'https://huapi.bh.hosting.newfold.com/' );
 		}
 
 		$base = (string) constant( 'NFD_SITES_API' );

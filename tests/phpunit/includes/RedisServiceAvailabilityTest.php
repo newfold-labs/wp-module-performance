@@ -318,12 +318,9 @@ namespace NewfoldLabs\WP\Module\Performance\Helpers {
 		public function test_huapi_wire_error_shape_classifies_as_definitive_unavailable() {
 			$this->given_stored_state( false );
 
-			if ( ! defined( 'NFD_SITES_API' ) ) {
-				define( 'NFD_SITES_API', 'https://hosting.uapi.newfold.com/' );
-			}
 			WP_Mock::onFilter( 'newfold_performance_hosting_uapi_base_url' )
-				->with( 'https://hosting.uapi.newfold.com/' )
-				->reply( 'https://hosting.uapi.newfold.com/' );
+				->with( 'https://huapi.bh.hosting.newfold.com/' )
+				->reply( 'https://huapi.bh.hosting.newfold.com/' );
 			WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing(
 				function ( $s ) {
 					return rtrim( (string) $s, '/' ) . '/';
