@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1796747284">
-  <project timestamp="1796747284">
+<coverage generated="1796820023">
+  <project timestamp="1796820023">
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/BurstSafetyMode/Browser.php">
       <class name="NewfoldLabs\WP\Module\Performance\BurstSafetyMode\Browser" namespace="global">
         <metrics complexity="3" methods="3" coveredmethods="0" conditionals="0" coveredconditionals="0" statements="11" coveredstatements="0" elements="14" coveredelements="0"/>
@@ -2392,32 +2392,32 @@
     </file>
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/Helpers/HostingUapiClient.php">
       <class name="NewfoldLabs\WP\Module\Performance\Helpers\HostingUapiClient" namespace="global">
-        <metrics complexity="32" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="96" coveredstatements="52" elements="100" coveredelements="53"/>
+        <metrics complexity="32" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="96" coveredstatements="74" elements="100" coveredelements="75"/>
       </class>
-      <line num="18" type="method" name="put_site_performance_redis" visibility="public" complexity="8" crap="72" count="0"/>
-      <line num="19" type="stmt" count="0"/>
-      <line num="20" type="stmt" count="0"/>
-      <line num="22" type="stmt" count="0"/>
+      <line num="18" type="method" name="put_site_performance_redis" visibility="public" complexity="8" crap="12.26" count="1"/>
+      <line num="19" type="stmt" count="1"/>
+      <line num="20" type="stmt" count="1"/>
+      <line num="22" type="stmt" count="1"/>
       <line num="23" type="stmt" count="0"/>
-      <line num="26" type="stmt" count="0"/>
-      <line num="27" type="stmt" count="0"/>
-      <line num="29" type="stmt" count="0"/>
-      <line num="37" type="stmt" count="0"/>
-      <line num="39" type="stmt" count="0"/>
-      <line num="40" type="stmt" count="0"/>
-      <line num="41" type="stmt" count="0"/>
-      <line num="42" type="stmt" count="0"/>
-      <line num="43" type="stmt" count="0"/>
-      <line num="44" type="stmt" count="0"/>
-      <line num="45" type="stmt" count="0"/>
-      <line num="46" type="stmt" count="0"/>
-      <line num="47" type="stmt" count="0"/>
-      <line num="49" type="stmt" count="0"/>
-      <line num="51" type="stmt" count="0"/>
+      <line num="26" type="stmt" count="1"/>
+      <line num="27" type="stmt" count="1"/>
+      <line num="29" type="stmt" count="1"/>
+      <line num="37" type="stmt" count="1"/>
+      <line num="39" type="stmt" count="1"/>
+      <line num="40" type="stmt" count="1"/>
+      <line num="41" type="stmt" count="1"/>
+      <line num="42" type="stmt" count="1"/>
+      <line num="43" type="stmt" count="1"/>
+      <line num="44" type="stmt" count="1"/>
+      <line num="45" type="stmt" count="1"/>
+      <line num="46" type="stmt" count="1"/>
+      <line num="47" type="stmt" count="1"/>
+      <line num="49" type="stmt" count="1"/>
+      <line num="51" type="stmt" count="1"/>
       <line num="52" type="stmt" count="0"/>
-      <line num="55" type="stmt" count="0"/>
-      <line num="56" type="stmt" count="0"/>
-      <line num="58" type="stmt" count="0"/>
+      <line num="55" type="stmt" count="1"/>
+      <line num="56" type="stmt" count="1"/>
+      <line num="58" type="stmt" count="1"/>
       <line num="59" type="stmt" count="0"/>
       <line num="60" type="stmt" count="0"/>
       <line num="62" type="stmt" count="0"/>
@@ -2431,7 +2431,7 @@
       <line num="70" type="stmt" count="0"/>
       <line num="71" type="stmt" count="0"/>
       <line num="80" type="stmt" count="0"/>
-      <line num="83" type="stmt" count="0"/>
+      <line num="83" type="stmt" count="1"/>
       <line num="99" type="method" name="get_site_performance_redis" visibility="public" complexity="10" crap="10" count="8"/>
       <line num="100" type="stmt" count="8"/>
       <line num="101" type="stmt" count="8"/>
@@ -2494,7 +2494,7 @@
       <line num="207" type="stmt" count="0"/>
       <line num="208" type="stmt" count="0"/>
       <line num="209" type="stmt" count="0"/>
-      <metrics loc="212" ncloc="155" classes="1" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="96" coveredstatements="52" elements="100" coveredelements="53"/>
+      <metrics loc="212" ncloc="155" classes="1" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="96" coveredstatements="74" elements="100" coveredelements="75"/>
     </file>
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/Helpers/RedisCredentialsProvisioner.php">
       <class name="NewfoldLabs\WP\Module\Performance\Helpers\RedisCredentialsProvisioner" namespace="global">
@@ -2726,24 +2726,24 @@
     </file>
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/Helpers/SiteApisConfig.php">
       <class name="NewfoldLabs\WP\Module\Performance\Helpers\SiteApisConfig" namespace="global">
-        <metrics complexity="5" methods="4" coveredmethods="3" conditionals="0" coveredconditionals="0" statements="11" coveredstatements="10" elements="15" coveredelements="13"/>
+        <metrics complexity="5" methods="4" coveredmethods="4" conditionals="0" coveredconditionals="0" statements="11" coveredstatements="11" elements="15" coveredelements="15"/>
       </class>
-      <line num="15" type="method" name="hosting_uapi_base_url" visibility="public" complexity="2" crap="2.03" count="7"/>
-      <line num="16" type="stmt" count="7"/>
-      <line num="18" type="stmt" count="0"/>
-      <line num="21" type="stmt" count="7"/>
-      <line num="22" type="stmt" count="7"/>
-      <line num="24" type="stmt" count="7"/>
+      <line num="15" type="method" name="hosting_uapi_base_url" visibility="public" complexity="2" crap="2" count="8"/>
+      <line num="16" type="stmt" count="8"/>
+      <line num="18" type="stmt" count="1"/>
+      <line num="21" type="stmt" count="8"/>
+      <line num="22" type="stmt" count="8"/>
+      <line num="24" type="stmt" count="8"/>
       <line num="32" type="method" name="hiive_request_timeout_seconds" visibility="public" complexity="1" crap="1" count="3"/>
       <line num="33" type="stmt" count="3"/>
       <line num="34" type="stmt" count="3"/>
-      <line num="42" type="method" name="hosting_uapi_request_timeout_seconds" visibility="public" complexity="1" crap="1" count="6"/>
-      <line num="43" type="stmt" count="6"/>
-      <line num="44" type="stmt" count="6"/>
+      <line num="42" type="method" name="hosting_uapi_request_timeout_seconds" visibility="public" complexity="1" crap="1" count="7"/>
+      <line num="43" type="stmt" count="7"/>
+      <line num="44" type="stmt" count="7"/>
       <line num="57" type="method" name="redis_probe_timeout_seconds" visibility="public" complexity="1" crap="1" count="17"/>
       <line num="58" type="stmt" count="17"/>
       <line num="59" type="stmt" count="17"/>
-      <metrics loc="62" ncloc="33" classes="1" methods="4" coveredmethods="3" conditionals="0" coveredconditionals="0" statements="11" coveredstatements="10" elements="15" coveredelements="13"/>
+      <metrics loc="62" ncloc="33" classes="1" methods="4" coveredmethods="4" conditionals="0" coveredconditionals="0" statements="11" coveredstatements="11" elements="15" coveredelements="15"/>
     </file>
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/Images/Fragments/ExistingImageRedirectFragment.php">
       <class name="NewfoldLabs\WP\Module\Performance\Images\Fragments\ExistingImageRedirectFragment" namespace="global">
@@ -4853,6 +4853,6 @@
       <line num="216" type="stmt" count="0"/>
       <metrics loc="218" ncloc="128" classes="0" methods="0" coveredmethods="0" conditionals="0" coveredconditionals="0" statements="53" coveredstatements="13" elements="53" coveredelements="13"/>
     </file>
-    <metrics files="84" loc="12469" ncloc="7696" classes="80" methods="452" coveredmethods="90" conditionals="0" coveredconditionals="0" statements="3907" coveredstatements="873" elements="4359" coveredelements="963"/>
+    <metrics files="84" loc="12469" ncloc="7696" classes="80" methods="452" coveredmethods="91" conditionals="0" coveredconditionals="0" statements="3907" coveredstatements="896" elements="4359" coveredelements="987"/>
   </project>
 </coverage>
