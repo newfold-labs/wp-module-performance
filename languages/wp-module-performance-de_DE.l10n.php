@@ -5,7 +5,7 @@ return [
 	'language' => 'de_DE',
 	'project-id-version' => 'wp-module-performance',
 	'pot-creation-date' => '',
-	'po-revision-date' => '2026-11-10T23:04:36+00:00',
+	'po-revision-date' => '2026-12-14T16:34:06+00:00',
 	'x-generator' => 'WP-CLI 2.11.0',
 	'messages' => [
 		'Another plugin\'s object cache is active. Disable it in that plugin first.' => 'Ein Objekt-Cache eines anderen Plugins ist aktiv. Deaktivieren Sie ihn zuerst in diesem Plugin.',
