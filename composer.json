@@ -47,10 +47,15 @@
     },
     "require-dev": {
         "10up/wp_mock": "^0.5.0|^1.0.0",
+        "composer/composer": "^2.11.4",
+        "guzzlehttp/guzzle": "^7.18.0",
+        "guzzlehttp/psr7": "^2.13.7",
         "johnpbloch/wordpress": "6.9.4",
         "lucatume/wp-browser": "*",
         "newfold-labs/wp-php-standards": "^2.0",
         "phpunit/phpcov": "*",
+        "symfony/filesystem": "^5.4.56",
+        "symfony/yaml": "^5.4.57",
         "wp-cli/i18n-command": "^2.7",
         "wp-cli/wp-cli-bundle": "^2.8.1|^2.12"
     },

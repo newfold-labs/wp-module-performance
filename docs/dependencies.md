@@ -29,6 +29,18 @@ updated: 2026-12-14
 - **lucatume/wp-browser** – Codeception wpunit.
 - **wp-cli/i18n-command** – i18n.
 
+These packages are only used by the dev tools above. They are listed in
+`require-dev` to keep them at or above versions with security fixes, and can be
+removed when the tools require patched versions themselves:
+
+| Package | Version | Pulled in by |
+|---------|---------|--------------|
+| **composer/composer** | `^2.11.4` | `wp-cli/package-command` |
+| **guzzlehttp/guzzle** | `^7.18.0` | `codeception/module-phpbrowser` |
+| **guzzlehttp/psr7** | `^2.13.7` | `guzzlehttp/guzzle` |
+| **symfony/filesystem** | `^5.4.56` | `composer/composer`, `lucatume/wp-browser` |
+| **symfony/yaml** | `^5.4.57` | `codeception/codeception` |
+
 ## npm overrides
 
 `@wordpress/scripts` still requires vulnerable versions of a few transitive
