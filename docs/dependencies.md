@@ -2,7 +2,7 @@
 name: wp-module-performance
 title: Dependencies
 description: Composer and npm dependencies.
-updated: 2026-08-20
+updated: 2026-12-14
 ---
 
 # Dependencies
@@ -12,6 +12,7 @@ updated: 2026-08-20
 | Package | Purpose |
 |---------|---------|
 | **colinmollenhour/credis** | Redis client for object cache. |
+| **predis/predis** | Redis client library. Use `^3.8.1` or later: 3.0.0 through 3.8.0 are affected by [GHSA-wv76-v8xg-gx83](https://github.com/predis/predis/security/advisories/GHSA-wv76-v8xg-gx83). |
 | **newfold-labs/wp-module-context** | Brand/context; used for feature checks. |
 | **newfold-labs/wp-module-data** | Hiive connection/auth token for Hiive API requests. |
 | **wp-forge/collection** | Collection utilities. |
