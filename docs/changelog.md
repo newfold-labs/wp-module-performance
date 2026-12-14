@@ -2,12 +2,16 @@
 name: wp-module-performance
 title: Changelog
 description: Notable changes by release.
-updated: 2026-10-29
+updated: 2026-12-14
 ---
 
 # Changelog
 
 ## Unreleased
+
+### Security
+
+- Update `predis/predis` from 3.8.0 to 3.8.1 to fix [GHSA-wv76-v8xg-gx83](https://github.com/predis/predis/security/advisories/GHSA-wv76-v8xg-gx83), and allow later 3.x releases instead of pinning one version.
 
 ### Removed
 

@@ -2,7 +2,7 @@
 name: wp-module-performance
 title: Dependencies
 description: Composer and npm dependencies.
-updated: 2026-08-20
+updated: 2026-12-14
 ---
 
 # Dependencies
@@ -12,6 +12,7 @@ updated: 2026-08-20
 | Package | Purpose |
 |---------|---------|
 | **colinmollenhour/credis** | Redis client for object cache. |
+| **predis/predis** | Redis client library. Use `^3.8.1` or later: 3.0.0 through 3.8.0 are affected by [GHSA-wv76-v8xg-gx83](https://github.com/predis/predis/security/advisories/GHSA-wv76-v8xg-gx83). |
 | **newfold-labs/wp-module-context** | Brand/context; used for feature checks. |
 | **newfold-labs/wp-module-data** | Hiive connection/auth token for Hiive API requests. |
 | **wp-forge/collection** | Collection utilities. |
@@ -27,6 +28,18 @@ updated: 2026-08-20
 - **johnpbloch/wordpress** – WordPress core for tests.
 - **lucatume/wp-browser** – Codeception wpunit.
 - **wp-cli/i18n-command** – i18n.
+
+These packages are only used by the dev tools above. They are listed in
+`require-dev` to keep them at or above versions with security fixes, and can be
+removed when the tools require patched versions themselves:
+
+| Package | Version | Pulled in by |
+|---------|---------|--------------|
+| **composer/composer** | `^2.11.4` | `wp-cli/package-command` |
+| **guzzlehttp/guzzle** | `^7.18.0` | `codeception/module-phpbrowser` |
+| **guzzlehttp/psr7** | `^2.13.7` | `guzzlehttp/guzzle` |
+| **symfony/filesystem** | `^5.4.56` | `composer/composer`, `lucatume/wp-browser` |
+| **symfony/yaml** | `^5.4.57` | `codeception/codeception` |
 
 ## npm overrides
 
