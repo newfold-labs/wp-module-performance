@@ -11,7 +11,13 @@ use NewfoldLabs\WP\Module\Performance\Cache\Types\Browser;
 use NewfoldLabs\WP\Module\Performance\Cache\Types\Cloudflare;
 use NewfoldLabs\WP\Module\Performance\Cache\Types\File;
 use NewfoldLabs\WP\Module\Performance\Cache\Types\ObjectCache;
+use NewfoldLabs\WP\Module\Performance\Performance;
 use NewfoldLabs\WP\ModuleLoader\Container;
+
+// Same guard as DisableEpcCacheLevelTest: a directory of our own, so no real EPC is found.
+if ( ! defined( 'WPMU_PLUGIN_DIR' ) ) {
+	define( 'WPMU_PLUGIN_DIR', sys_get_temp_dir() . '/nfd-perf-mu-plugins-' . getmypid() . '-' . uniqid() );
+}
 
 /**
  * Cloudflare purges: loading the type, sending the request, and when the hooks are wired.
@@ -33,7 +39,8 @@ class CloudflarePurgeTest extends TestCase {
 
 		WP_Mock::userFunction( 'get_option' )->andReturnUsing(
 			function ( $name, $default = false ) {
-				return 'endurance_cloudflare_enabled' === $name ? $this->tier : $default;
+				$options = array( 'endurance_cloudflare_enabled' => $this->tier, 'newfold_cache_level' => 1 );
+				return $options[ $name ] ?? $default;
 			}
 		);
 		WP_Mock::userFunction( 'home_url' )->andReturn( 'https://example.com' );
@@ -48,6 +55,7 @@ class CloudflarePurgeTest extends TestCase {
 	}
 
 	public function tearDown(): void {
+		unset( $_GET['nfd_purge_all'], $_GET['nfd_purge_url'], $_GET['nfd_purge_nonce'], $_SERVER['HTTP_HOST'], $_SERVER['HTTPS'], $_SERVER['REQUEST_URI'] );
 		WP_Mock::tearDown();
 		Patchwork\restoreAll();
 	}
@@ -84,6 +92,46 @@ class CloudflarePurgeTest extends TestCase {
 		}
 	}
 
+	/** Cloudflare sends its purge at shutdown, which WP_Mock does not run. */
+	private function expect_queued() {
+		WP_Mock::expectActionAdded( 'shutdown', array( new AnyInstance( Cloudflare::class ), 'send_queue' ), 100, 1 );
+	}
+
+	/** Click a purge link as an administrator. The redirect throws, because the handler exits after it. */
+	private function click( $param, $nonce_ok = true ) {
+		$_GET[ $param ]            = '1';
+		$_GET['nfd_purge_nonce']   = 'abc';
+		$_SERVER['HTTP_HOST']      = 'example.com';
+		$_SERVER['REQUEST_URI']    = "/about/?keep=1&$param=1&nfd_purge_nonce=abc";
+		$_SERVER['HTTPS']          = 'on';
+		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( true );
+		WP_Mock::userFunction( 'current_user_can' )->with( 'manage_options' )->andReturn( true );
+		WP_Mock::userFunction( 'check_admin_referer' )->once()->with( 'nfd_purge_nonce', 'nfd_purge_nonce' )->andReturnUsing(
+			function () use ( $nonce_ok ) {
+				if ( ! $nonce_ok ) {
+					throw new \RuntimeException( 'expired' );
+				}
+				return 1;
+			}
+		);
+		WP_Mock::userFunction( 'wp_safe_redirect' )->andReturnUsing(
+			function ( $url ) {
+				throw new \RuntimeException( 'redirect ' . $url );
+			}
+		);
+		Patchwork\redefine( array( ObjectCache::class, 'flush_object_cache' ), function () {} );
+
+		$cloudflare = $this->cloudflare();
+		$service    = new CachePurgingService( array( $cloudflare ), true );
+		try {
+			$service->manual_purge_request();
+		} catch ( \RuntimeException $e ) {
+			$cloudflare->send_queue();
+			return $e->getMessage();
+		}
+		return 'nothing';
+	}
+
 	/** Used to be an ArgumentCountError on every page load. */
 	public function test_cache_manager_can_load_cloudflare() {
 		$this->assertInstanceOf( Cloudflare::class, $this->cloudflare() );
@@ -96,7 +144,10 @@ class CloudflarePurgeTest extends TestCase {
 	}
 
 	public function test_purge_all_sends_one_request_for_the_host() {
-		$this->cloudflare()->purge_all();
+		$this->expect_queued();
+		$cloudflare = $this->cloudflare();
+		$cloudflare->purge_all();
+		$cloudflare->send_queue();
 
 		$this->assertCount( 1, $this->requests );
 		$this->assertSame( 'https://cachepurge.unifiedlayer.com/v0/purge?cf=basic', $this->requests[0]['url'] );
@@ -105,7 +156,10 @@ class CloudflarePurgeTest extends TestCase {
 	}
 
 	public function test_purge_url_names_the_url() {
-		$this->cloudflare()->purge_url( 'https://example.com/about/' );
+		$this->expect_queued();
+		$cloudflare = $this->cloudflare();
+		$cloudflare->purge_url( 'https://example.com/about/' );
+		$cloudflare->send_queue();
 
 		$this->assertCount( 1, $this->requests );
 		$body = json_decode( $this->requests[0]['args']['body'], true );
@@ -114,7 +168,10 @@ class CloudflarePurgeTest extends TestCase {
 
 	public function test_hostgator_tier_is_passed_through() {
 		$this->tier = 'hostgator';
-		$this->cloudflare()->purge_all();
+		$this->expect_queued();
+		$cloudflare = $this->cloudflare();
+		$cloudflare->purge_all();
+		$cloudflare->send_queue();
 		$this->assertStringEndsWith( '?cf=hostgator', $this->requests[0]['url'] );
 	}
 
@@ -124,13 +181,55 @@ class CloudflarePurgeTest extends TestCase {
 		$this->assertFalse( $service->can_purge() );
 	}
 
-	public function test_cloudflare_alone_wires_the_buttons_but_not_the_automatic_purges() {
+	public function test_several_urls_are_sent_as_one_request() {
+		$this->expect_queued();
+		$cloudflare = $this->cloudflare();
+		$cloudflare->purge_url( 'https://example.com/a/' );
+		$cloudflare->purge_url( 'https://example.com/b/' );
+		$cloudflare->purge_url( 'https://example.com/a/' );
+		$cloudflare->send_queue();
+		$cloudflare->send_queue();
+
+		$this->assertCount( 1, $this->requests );
+		$body = json_decode( $this->requests[0]['args']['body'], true );
+		$this->assertSame( array( 'https://example.com/a/', 'https://example.com/b/' ), $body['assets'] );
+	}
+
+	public function test_a_full_purge_wins_over_single_urls() {
+		$this->expect_queued();
+		$cloudflare = $this->cloudflare();
+		$cloudflare->purge_url( 'https://example.com/a/' );
+		$cloudflare->purge_all();
+		$cloudflare->purge_url( 'https://example.com/b/' );
+		$cloudflare->send_queue();
+
+		$this->assertCount( 1, $this->requests );
+		$this->assertSame( '{"hosts":["example.com"]}', $this->requests[0]['args']['body'] );
+	}
+
+	public function test_cloudflare_with_epc_wires_the_buttons_only() {
 		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
-		new CachePurgingService( array( $this->bare( Browser::class ), $this->bare( Cloudflare::class ) ) );
+		new CachePurgingService( array( $this->bare( Browser::class ), $this->bare( Cloudflare::class ) ), true );
 		$this->assertHooksAdded();
 	}
 
-	public function test_file_cache_keeps_its_automatic_purges() {
+	/** Content changes would otherwise leave Cloudflare stale. Options are left out: they change on any request. */
+	public function test_cloudflare_without_epc_wires_content_changes_but_not_options() {
+		$this->expect_only_hooks(
+			array(
+				'init'                   => 'manual_purge_request',
+				'transition_post_status' => 'on_save_post',
+				'edit_terms'             => 'on_edit_term',
+				'comment_post'           => 'on_update_comment',
+				'wp_update_nav_menu'     => 'purge_all',
+			)
+		);
+		new CachePurgingService( array( $this->bare( Browser::class ), $this->bare( Cloudflare::class ) ), false );
+		$this->assertHooksAdded();
+	}
+
+	/** @dataProvider file_cache_types */
+	public function test_file_cache_keeps_its_automatic_purges( $types, $has_epc ) {
 		$this->expect_only_hooks(
 			array(
 				'init'                   => 'manual_purge_request',
@@ -141,27 +240,180 @@ class CloudflarePurgeTest extends TestCase {
 				'wp_update_nav_menu'     => 'purge_all',
 			)
 		);
-		new CachePurgingService( array( $this->bare( File::class ) ) );
+		new CachePurgingService( array_map( array( $this, 'bare' ), $types ), $has_epc );
 		$this->assertHooksAdded();
 	}
 
-	public function test_service_purge_all_reaches_cloudflare_once() {
+	public function file_cache_types() {
+		return array(
+			'file'                              => array( array( File::class ), false ),
+			'file with EPC'                     => array( array( File::class ), true ),
+			'file and Cloudflare'               => array( array( File::class, Cloudflare::class ), false ),
+			'file and Cloudflare with EPC'      => array( array( File::class, Cloudflare::class ), true ),
+		);
+	}
+
+	/**
+	 * EPC adds no content hooks when WP-Cron runs over HTTP, so scheduled posts need ours.
+	 *
+	 * @dataProvider epc_states
+	 */
+	public function test_cache_hooks_content_changes_only_when_epc_does_not( $installed, $cron, $ours ) {
+		$hooks = array( 'init' => 'manual_purge_request' );
+		if ( $ours ) {
+			$hooks += array(
+				'transition_post_status' => 'on_save_post',
+				'edit_terms'             => 'on_edit_term',
+				'comment_post'           => 'on_update_comment',
+				'wp_update_nav_menu'     => 'purge_all',
+			);
+		}
+		$this->expect_only_hooks( $hooks );
+		WP_Mock::expectActionAdded( 'after_mod_rewrite_rules', array( new AnyInstance( Cache::class ), 'on_rewrite' ) );
+		WP_Mock::expectActionAdded( 'admin_init', array( new AnyInstance( Cache::class ), 'on_cache_level_change' ), 5 );
+		WP_Mock::expectFilterAdded( 'newfold-runtime', array( new AnyInstance( Cache::class ), 'add_to_runtime' ), 100 );
+		WP_Mock::expectFilterAdded( 'newfold-runtime', array( new AnyInstance( CacheExclusion::class ), 'add_to_runtime' ) );
+
+		$values    = array( 'cache_types' => array( 'cloudflare' ) );
+		$container = \Mockery::mock( Container::class );
+		$container->shouldReceive( 'has' )->andReturn( true );
+		$container->shouldReceive( 'set' )->andReturnUsing( function ( $key, $value ) use ( &$values ) { $values[ $key ] = $value; } );
+		$container->shouldReceive( 'get' )->andReturnUsing( function ( $key ) use ( &$values ) { return $values[ $key ]; } );
+
+		$file = WPMU_PLUGIN_DIR . '/endurance-page-cache.php';
+		if ( $installed ) {
+			mkdir( WPMU_PLUGIN_DIR, 0777, true );
+			touch( $file );
+		}
+		if ( $cron ) {
+			$_GET['doing_wp_cron'] = '1';
+		}
+
+		try {
+			new Cache( $container );
+		} finally {
+			unset( $_GET['doing_wp_cron'] );
+			if ( $installed ) {
+				unlink( $file );
+				rmdir( WPMU_PLUGIN_DIR );
+			}
+		}
+
+		$this->assertHooksAdded();
+	}
+
+	public function epc_states() {
+		return array(
+			'EPC installed'            => array( true, false, false ),
+			'EPC installed, WP-Cron'   => array( true, true, true ),
+			'no EPC'                   => array( false, false, true ),
+		);
+	}
+
+	/** @dataProvider comment_states */
+	public function test_only_visible_comments_purge( $approved, $requests ) {
+		$this->expect_only_hooks(
+			array(
+				'init'                   => 'manual_purge_request',
+				'transition_post_status' => 'on_save_post',
+				'edit_terms'             => 'on_edit_term',
+				'comment_post'           => 'on_update_comment',
+				'wp_update_nav_menu'     => 'purge_all',
+			)
+		);
+		if ( $requests ) {
+			$this->expect_queued();
+		}
+		$comment                   = new \stdClass();
+		$comment->comment_post_ID  = 5;
+		$comment->comment_approved = $approved;
+		WP_Mock::userFunction( 'get_comment' )->andReturn( $comment );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.com/post/' );
+		$cloudflare = $this->cloudflare();
+
+		( new CachePurgingService( array( $cloudflare ) ) )->on_update_comment( 1 );
+		$cloudflare->send_queue();
+
+		$this->assertCount( $requests, $this->requests );
+	}
+
+	public function comment_states() {
+		return array(
+			'approved' => array( '1', 1 ),
+			'held'     => array( '0', 0 ),
+			'spam'     => array( 'spam', 0 ),
+		);
+	}
+
+	public function test_purge_all_link_sends_one_request_and_cleans_the_url() {
 		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
-		Patchwork\redefine( array( ObjectCache::class, 'flush_object_cache' ), function () {} );
-		( new CachePurgingService( array( $this->cloudflare() ) ) )->purge_all();
+		$this->expect_queued();
+
+		$this->assertSame( 'redirect https://example.com/about/?keep=1', $this->click( 'nfd_purge_all' ) );
 		$this->assertCount( 1, $this->requests );
+		$this->assertSame( '{"hosts":["example.com"]}', $this->requests[0]['args']['body'] );
+	}
+
+	public function test_purge_this_page_link_names_the_page() {
+		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
+		$this->expect_queued();
+
+		$this->assertSame( 'redirect https://example.com/about/?keep=1', $this->click( 'nfd_purge_url' ) );
+		$this->assertCount( 1, $this->requests );
+		$body = json_decode( $this->requests[0]['args']['body'], true );
+		$this->assertSame( array( 'https://example.com/about/' ), $body['assets'] );
+	}
+
+	public function test_purge_link_with_a_bad_nonce_purges_nothing() {
+		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
+
+		$this->assertSame( 'expired', $this->click( 'nfd_purge_all', false ) );
+		$this->assertSame( array(), $this->requests );
 	}
 
 	public function test_purge_link_does_nothing_without_manage_options() {
 		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
 		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( true );
 		WP_Mock::userFunction( 'current_user_can' )->with( 'manage_options' )->andReturn( false );
-		$service              = new CachePurgingService( array( $this->cloudflare() ) );
+		WP_Mock::userFunction( 'check_admin_referer' )->never();
+		$cloudflare            = $this->cloudflare();
+		$service               = new CachePurgingService( array( $cloudflare ), true );
 		$_GET['nfd_purge_all'] = '1';
 
 		$service->manual_purge_request();
+		$cloudflare->send_queue();
 
-		unset( $_GET['nfd_purge_all'] );
 		$this->assertSame( array(), $this->requests );
+	}
+
+	public function test_admin_bar_links_carry_the_nonce() {
+		WP_Mock::userFunction( 'current_user_can' )->andReturn( true );
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( '__' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'admin_url' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'absint' )->andReturnUsing( 'intval' );
+		WP_Mock::userFunction( 'wp_create_nonce' )->with( Performance::PURGE_NONCE )->andReturn( 'abc' );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( 'http_build_query' );
+		foreach ( array( 'nfd_purge_all=1&nfd_purge_nonce=abc', 'nfd_purge_url=1&nfd_purge_nonce=abc', 'tools.php?page=nfd-performance' ) as $href ) {
+			WP_Mock::onFilter( 'nfd_build_url' )->with( $href )->reply( $href );
+		}
+		$container = \Mockery::mock( Container::class );
+		$container->shouldReceive( 'get' )->with( 'hasMustUsePlugin' )->andReturn( false );
+		$performance = $this->bare( Performance::class );
+		$property    = new \ReflectionProperty( Performance::class, 'container' );
+		$property->setAccessible( true );
+		$property->setValue( $performance, $container );
+		$links = array();
+		$bar   = \Mockery::mock( 'WP_Admin_Bar' );
+		$bar->shouldReceive( 'add_node' )->andReturnUsing(
+			function ( $node ) use ( &$links ) {
+				$links[ $node['id'] ] = $node['href'] ?? '';
+			}
+		);
+
+		$performance->admin_bar_menu( $bar );
+
+		$this->assertSame( 'nfd_purge_all=1&nfd_purge_nonce=abc', $links['nfd_purge_menu-purge_all'] );
+		$this->assertSame( 'nfd_purge_url=1&nfd_purge_nonce=abc', $links['nfd_purge_menu-purge_single'] );
 	}
 }

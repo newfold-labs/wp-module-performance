@@ -18,6 +18,14 @@ class Cloudflare extends CacheBase implements Purgeable {
 	const PURGE_API_URL = 'https://cachepurge.unifiedlayer.com/v0/purge';
 
 	/**
+	 * URLs to purge at the end of the request. Null when nothing is queued, and
+	 * an empty array when everything should be purged.
+	 *
+	 * @var string[]|null
+	 */
+	private $queue = null;
+
+	/**
 	 * Whether or not the code for this cache type should be loaded.
 	 *
 	 * @param Container $container Method container.
@@ -65,7 +73,7 @@ class Cloudflare extends CacheBase implements Purgeable {
 	 */
 	public function purge_all() {
 		if ( $this->isCoudflareEnabled() ) {
-			$this->purgeRequest();
+			$this->enqueue( array() );
 		}
 	}
 
@@ -76,7 +84,34 @@ class Cloudflare extends CacheBase implements Purgeable {
 	 */
 	public function purge_url( $url ) {
 		if ( $this->isCoudflareEnabled() ) {
-			$this->purgeRequest( array( $url ) );
+			$this->enqueue( array( $url ) );
+		}
+	}
+
+	/**
+	 * Queue a purge, so that a request which purges several URLs sends one call.
+	 *
+	 * @param string[] $urls URLs to purge, or an empty array for everything.
+	 */
+	private function enqueue( array $urls ) {
+		if ( null === $this->queue ) {
+			\add_action( 'shutdown', array( $this, 'send_queue' ), 100 );
+			$this->queue = $urls;
+		} elseif ( ! $urls || ! $this->queue ) {
+			$this->queue = array();
+		} else {
+			$this->queue = array_values( array_unique( array_merge( $this->queue, $urls ) ) );
+		}
+	}
+
+	/**
+	 * Send the queued purge.
+	 */
+	public function send_queue() {
+		if ( null !== $this->queue ) {
+			$urls        = $this->queue;
+			$this->queue = null;
+			$this->purgeRequest( $urls );
 		}
 	}
 

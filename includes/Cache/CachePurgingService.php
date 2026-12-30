@@ -27,27 +27,36 @@ class CachePurgingService {
 	 * Constructor.
 	 *
 	 * @param CacheBase[] $cache_types Cache types.
+	 * @param bool        $epc_purges  Whether Endurance Page Cache purges Cloudflare when content changes.
 	 */
-	public function __construct( array $cache_types ) {
+	public function __construct( array $cache_types, $epc_purges = false ) {
 
 		$this->cache_types = $cache_types;
 
-		if ( $this->can_purge() ) {
-
-			// Handle manual purge requests
-			add_action( 'init', array( $this, 'manual_purge_request' ) );
-
+		if ( ! $this->can_purge() ) {
+			return;
 		}
 
-		if ( $this->can_auto_purge() ) {
+		// Handle manual purge requests
+		add_action( 'init', array( $this, 'manual_purge_request' ) );
 
-			// Handle automatic purging
-			add_action( 'transition_post_status', array( $this, 'on_save_post' ), 10, 3 );
-			add_action( 'edit_terms', array( $this, 'on_edit_term' ) );
-			add_action( 'comment_post', array( $this, 'on_update_comment' ) );
+		$only_cloudflare = $this->only_purges_cloudflare();
+
+		// Avoid a second Cloudflare purge for the same change.
+		if ( $only_cloudflare && $epc_purges ) {
+			return;
+		}
+
+		// Handle automatic purging
+		add_action( 'transition_post_status', array( $this, 'on_save_post' ), 10, 3 );
+		add_action( 'edit_terms', array( $this, 'on_edit_term' ) );
+		add_action( 'comment_post', array( $this, 'on_update_comment' ) );
+		add_action( 'wp_update_nav_menu', array( $this, 'purge_all' ) );
+
+		// Options can change on any request, and every Cloudflare purge clears
+		// the whole host, so Cloudflare alone is not purged for them.
+		if ( ! $only_cloudflare ) {
 			add_action( 'updated_option', array( $this, 'on_update_option' ), 10, 3 );
-			add_action( 'wp_update_nav_menu', array( $this, 'purge_all' ) );
-
 		}
 	}
 
@@ -67,26 +76,18 @@ class CachePurgingService {
 	}
 
 	/**
-	 * Check if content changes should purge the cache automatically.
-	 *
-	 * Cloudflare alone does not count. Endurance Page Cache already sends one
-	 * combined Cloudflare purge per request when a post, term, comment or menu
-	 * changes. Purging here too would repeat that, once for every URL involved.
-	 * A manual purge still sends a Cloudflare purge.
-	 *
-	 * This decides whether the hooks are added. When another purgeable type adds
-	 * them, Cloudflare is purged along with it.
+	 * Check if Cloudflare is the only cache that can be purged.
 	 *
 	 * @return bool
 	 */
-	public function can_auto_purge() {
+	private function only_purges_cloudflare() {
 		foreach ( $this->cache_types as $instance ) {
 			if ( $instance instanceof Purgeable && ! $instance instanceof Cloudflare ) {
-				return true;
+				return false;
 			}
 		}
 
-		return false;
+		return $this->can_purge();
 	}
 
 	/**
@@ -97,13 +98,17 @@ class CachePurgingService {
 		$purge_all = Performance::PURGE_ALL;
 		$purge_url = Performance::PURGE_URL;
 
-		if ( ( isset( $_GET[ $purge_all ] ) || isset( $_GET[ $purge_url ] ) ) && is_user_logged_in() && current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ( isset( $_GET[ $purge_all ] ) || isset( $_GET[ $purge_url ] ) ) && is_user_logged_in() && current_user_can( 'manage_options' ) ) {
+
+			// Shows the standard "link has expired" page when the nonce is missing or wrong.
+			check_admin_referer( Performance::PURGE_NONCE, Performance::PURGE_NONCE );
 
 			$url = new Url();
 			$url->removeQueryVar( $purge_all );
 			$url->removeQueryVar( $purge_url );
+			$url->removeQueryVar( Performance::PURGE_NONCE );
 
-			if ( isset( $_GET[ $purge_all ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			if ( isset( $_GET[ $purge_all ] ) ) {
 				$this->purge_all();
 			} else {
 				$this->purge_url( Url::stripQueryString( $url ) );
@@ -223,13 +228,13 @@ class CachePurgingService {
 	}
 
 	/**
-	 * Purge a single post when a comment is updated.
+	 * Purge a single post when a comment is added. Spam and held comments are not shown, so they are skipped.
 	 *
 	 * @param  int $commentId  ID of the comment.
 	 */
 	public function on_update_comment( $commentId ) {
 		$comment = get_comment( $commentId );
-		if ( $comment && property_exists( $comment, 'comment_post_ID' ) ) {
+		if ( $comment && property_exists( $comment, 'comment_post_ID' ) && '1' === (string) $comment->comment_approved ) {
 			$postUrl = get_permalink( $comment->comment_post_ID );
 			if ( $postUrl ) {
 				$this->purge_url( $postUrl );
