@@ -12,7 +12,8 @@ updated: 2026-12-30
 ### Fixed
 
 - **Cache buttons and Cloudflare**: when a plugin enables the `cloudflare` cache type, "Purge All", "Purge This Page" and "Clear Cache" now send one Cloudflare purge ([DEVSUP-157910](https://newfold.atlassian.net/browse/DEVSUP-157910)). Enabling that type no longer causes a fatal error, and purges go to `cachepurge.unifiedlayer.com`. Post, term, comment and menu changes send one too when Endurance Page Cache does not.
-- **Comments**: spam and held comments no longer purge the page cache, because they are not shown.
+- **Comments and Cloudflare**: this module now also purges when a comment on a public post is approved, hidden or edited, and no longer when one arrives as spam or is held.
+- **Post updates and Cloudflare**: the year archive is now requested at its real address (`/2026/`, not `/26/`). Publishing a post whose type is no longer registered causes no PHP warning.
 
 ### Security
 

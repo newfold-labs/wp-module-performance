@@ -13,7 +13,7 @@ A module for managing caching functionality.
 
 - The performance module handles the following types of performance improvements:
     - **Browser caching** - Sets the appropriate browser caching rules in the `.htaccess` file based on the cache level the user selects.
-    - **Cloudflare cache clearing** - If Cloudflare is enabled, send a cache clear request when a programmatic or user-initiated cache purge is requested. All purges in a page load are sent as one request. When Cloudflare is the only purgeable type, content changes send one only when Endurance Page Cache does not send its own (it is not installed, or the request is a `doing_wp_cron` one), and option changes never do.
+    - **Cloudflare cache clearing** - If Cloudflare is enabled, send a cache clear request when a programmatic or user-initiated cache purge is requested. All purges in a page load are sent as one request. When Cloudflare is the only purgeable type, comment edits and status changes send one, other content changes send one only when Endurance Page Cache does not send its own (it is not installed, or the request is a `doing_wp_cron` one), and option changes never do.
     - **File-based caching** - This is responsible for generating static HTML files that can be served on sites that don't have dynamic content.
     - **Nginx reverse proxy cache clearing** - Responsible for sending a cache clear request to our reverse proxy when requested by a programmatic or user-initiated cache purge.
     - **Sitelock cache purging** - If Sitelock is enabled, send a cache clear request when a programmatic or user-initiated cache purge is requested.

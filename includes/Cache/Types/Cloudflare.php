@@ -148,14 +148,12 @@ class Cloudflare extends CacheBase implements Purgeable {
 				$headerName    => 1,
 				'Content-Type' => 'application/json',
 			),
-			'sslverify'  => false,
 			'user-agent' => "WordPress/{$wp_version}; {$host}; {$plugin_brand}/v{$plugin_version}",
 		);
 
 		// If WP_DEBUG is enabled, we want to wait for a response.
 		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
 			$args['blocking'] = false;
-			$args['timeout']  = 0.01;
 		}
 
 		wp_remote_post( self::PURGE_API_URL . '?' . $queryString, $args );
