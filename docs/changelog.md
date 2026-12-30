@@ -2,12 +2,16 @@
 name: wp-module-performance
 title: Changelog
 description: Notable changes by release.
-updated: 2026-12-14
+updated: 2026-12-30
 ---
 
 # Changelog
 
 ## Unreleased
+
+### Fixed
+
+- **Cache buttons and Cloudflare**: when a plugin enables the `cloudflare` cache type, "Purge All", "Purge This Page" and "Clear Cache" now send one Cloudflare purge ([DEVSUP-157910](https://newfold.atlassian.net/browse/DEVSUP-157910)). Enabling that type no longer causes a fatal error, and purges go to `cachepurge.unifiedlayer.com`.
 
 ### Security
 

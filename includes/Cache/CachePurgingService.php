@@ -4,6 +4,7 @@ namespace NewfoldLabs\WP\Module\Performance\Cache;
 
 use NewfoldLabs\WP\Module\Performance\Performance;
 use NewfoldLabs\WP\Module\Performance\Cache\Types\CacheBase;
+use NewfoldLabs\WP\Module\Performance\Cache\Types\Cloudflare;
 use NewfoldLabs\WP\Module\Performance\Cache\Types\ObjectCache;
 use wpscholar\Url;
 
@@ -36,6 +37,10 @@ class CachePurgingService {
 			// Handle manual purge requests
 			add_action( 'init', array( $this, 'manual_purge_request' ) );
 
+		}
+
+		if ( $this->can_auto_purge() ) {
+
 			// Handle automatic purging
 			add_action( 'transition_post_status', array( $this, 'on_save_post' ), 10, 3 );
 			add_action( 'edit_terms', array( $this, 'on_edit_term' ) );
@@ -54,6 +59,29 @@ class CachePurgingService {
 	public function can_purge() {
 		foreach ( $this->cache_types as $instance ) {
 			if ( array_key_exists( Purgeable::class, class_implements( $instance ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if content changes should purge the cache automatically.
+	 *
+	 * Cloudflare alone does not count. Endurance Page Cache already sends one
+	 * combined Cloudflare purge per request when a post, term, comment or menu
+	 * changes. Purging here too would repeat that, once for every URL involved.
+	 * A manual purge still sends a Cloudflare purge.
+	 *
+	 * This decides whether the hooks are added. When another purgeable type adds
+	 * them, Cloudflare is purged along with it.
+	 *
+	 * @return bool
+	 */
+	public function can_auto_purge() {
+		foreach ( $this->cache_types as $instance ) {
+			if ( $instance instanceof Purgeable && ! $instance instanceof Cloudflare ) {
 				return true;
 			}
 		}

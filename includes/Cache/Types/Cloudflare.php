@@ -11,20 +11,11 @@ use NewfoldLabs\WP\ModuleLoader\Container;
 class Cloudflare extends CacheBase implements Purgeable {
 
 	/**
-	 * Dependency injection container.
+	 * Cache Purge API endpoint.
 	 *
-	 * @var Container
+	 * @var string
 	 */
-	protected $container;
-
-	/**
-	 * Cloudflare constructor.
-	 *
-	 * @param Container $container Dependency injection container.
-	 */
-	public function __construct( Container $container ) {
-		$this->container = $container;
-	}
+	const PURGE_API_URL = 'https://cachepurge.unifiedlayer.com/v0/purge';
 
 	/**
 	 * Whether or not the code for this cache type should be loaded.
@@ -132,6 +123,6 @@ class Cloudflare extends CacheBase implements Purgeable {
 			$args['timeout']  = 0.01;
 		}
 
-		wp_remote_post( 'https://cachepurge.bluehost.com/v0/purge?' . $queryString, $args );
+		wp_remote_post( self::PURGE_API_URL . '?' . $queryString, $args );
 	}
 }
