@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a6e4f7d0262f5b31b8844536d112ef3d",
+    "content-hash": "81fb19ec6eff6bcb54619c4db5941fe2",
     "packages": [
         {
             "name": "colinmollenhour/credis",
@@ -10990,5 +10990,5 @@
     "platform-overrides": {
         "php": "7.3"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
