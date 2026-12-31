@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1798713628">
-  <project timestamp="1798713628">
+<coverage generated="1798716395">
+  <project timestamp="1798716395">
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/BurstSafetyMode/Browser.php">
       <class name="NewfoldLabs\WP\Module\Performance\BurstSafetyMode\Browser" namespace="global">
         <metrics complexity="3" methods="3" coveredmethods="0" conditionals="0" coveredconditionals="0" statements="11" coveredstatements="0" elements="14" coveredelements="0"/>
@@ -151,9 +151,9 @@
       <class name="NewfoldLabs\WP\Module\Performance\Cache\CacheExclusion" namespace="global">
         <metrics complexity="3" methods="3" coveredmethods="2" conditionals="0" coveredconditionals="0" statements="5" coveredstatements="4" elements="8" coveredelements="6"/>
       </class>
-      <line num="40" type="method" name="normalize" visibility="public" complexity="1" crap="1" count="3"/>
-      <line num="41" type="stmt" count="3"/>
-      <line num="42" type="stmt" count="3"/>
+      <line num="40" type="method" name="normalize" visibility="public" complexity="1" crap="1" count="6"/>
+      <line num="41" type="stmt" count="6"/>
+      <line num="42" type="stmt" count="6"/>
       <line num="50" type="method" name="__construct" visibility="public" complexity="1" crap="1" count="3"/>
       <line num="51" type="stmt" count="3"/>
       <line num="53" type="stmt" count="3"/>
@@ -242,10 +242,10 @@
       <line num="120" type="stmt" count="2"/>
       <line num="121" type="stmt" count="2"/>
       <line num="122" type="stmt" count="0"/>
-      <line num="130" type="method" name="purge_page_caches" visibility="public" complexity="3" crap="3" count="1"/>
-      <line num="131" type="stmt" count="1"/>
-      <line num="132" type="stmt" count="1"/>
-      <line num="138" type="stmt" count="1"/>
+      <line num="130" type="method" name="purge_page_caches" visibility="public" complexity="3" crap="3" count="4"/>
+      <line num="131" type="stmt" count="4"/>
+      <line num="132" type="stmt" count="4"/>
+      <line num="138" type="stmt" count="4"/>
       <line num="146" type="method" name="purge_all" visibility="public" complexity="1" crap="1" count="1"/>
       <line num="147" type="stmt" count="1"/>
       <line num="148" type="stmt" count="1"/>
@@ -4383,7 +4383,7 @@
     </file>
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/RestApi/CacheController.php">
       <class name="NewfoldLabs\WP\Module\Performance\RestApi\CacheController" namespace="global">
-        <metrics complexity="18" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="92" coveredstatements="52" elements="96" coveredelements="53"/>
+        <metrics complexity="18" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="94" coveredstatements="68" elements="98" coveredelements="69"/>
       </class>
       <line num="38" type="method" name="register_routes" visibility="public" complexity="1" crap="1" count="2"/>
       <line num="40" type="stmt" count="2"/>
@@ -4415,57 +4415,57 @@
       <line num="74" type="stmt" count="0"/>
       <line num="75" type="stmt" count="0"/>
       <line num="76" type="stmt" count="0"/>
-      <line num="85" type="method" name="update_settings" visibility="public" complexity="15" crap="37.70" count="3"/>
-      <line num="87" type="stmt" count="3"/>
-      <line num="88" type="stmt" count="2"/>
-      <line num="89" type="stmt" count="2"/>
-      <line num="90" type="stmt" count="2"/>
-      <line num="91" type="stmt" count="1"/>
-      <line num="92" type="stmt" count="1"/>
-      <line num="93" type="stmt" count="1"/>
-      <line num="94" type="stmt" count="1"/>
-      <line num="95" type="stmt" count="1"/>
-      <line num="96" type="stmt" count="1"/>
-      <line num="97" type="stmt" count="1"/>
-      <line num="99" type="stmt" count="1"/>
-      <line num="100" type="stmt" count="1"/>
-      <line num="101" type="stmt" count="1"/>
-      <line num="103" type="stmt" count="0"/>
-      <line num="106" type="stmt" count="1"/>
-      <line num="107" type="stmt" count="0"/>
-      <line num="108" type="stmt" count="0"/>
-      <line num="109" type="stmt" count="0"/>
-      <line num="111" type="stmt" count="0"/>
-      <line num="112" type="stmt" count="0"/>
-      <line num="114" type="stmt" count="0"/>
-      <line num="115" type="stmt" count="0"/>
-      <line num="116" type="stmt" count="0"/>
-      <line num="117" type="stmt" count="0"/>
-      <line num="118" type="stmt" count="0"/>
-      <line num="119" type="stmt" count="0"/>
-      <line num="120" type="stmt" count="0"/>
-      <line num="122" type="stmt" count="0"/>
-      <line num="125" type="stmt" count="1"/>
-      <line num="126" type="stmt" count="1"/>
+      <line num="85" type="method" name="update_settings" visibility="public" complexity="15" crap="17.29" count="9"/>
+      <line num="87" type="stmt" count="9"/>
+      <line num="88" type="stmt" count="5"/>
+      <line num="89" type="stmt" count="5"/>
+      <line num="90" type="stmt" count="5"/>
+      <line num="91" type="stmt" count="2"/>
+      <line num="92" type="stmt" count="2"/>
+      <line num="93" type="stmt" count="2"/>
+      <line num="94" type="stmt" count="2"/>
+      <line num="95" type="stmt" count="2"/>
+      <line num="96" type="stmt" count="2"/>
+      <line num="97" type="stmt" count="2"/>
+      <line num="99" type="stmt" count="3"/>
+      <line num="100" type="stmt" count="3"/>
+      <line num="101" type="stmt" count="2"/>
+      <line num="102" type="stmt" count="2"/>
+      <line num="104" type="stmt" count="1"/>
+      <line num="107" type="stmt" count="4"/>
+      <line num="108" type="stmt" count="3"/>
+      <line num="109" type="stmt" count="3"/>
+      <line num="110" type="stmt" count="3"/>
+      <line num="112" type="stmt" count="2"/>
+      <line num="113" type="stmt" count="1"/>
+      <line num="115" type="stmt" count="2"/>
+      <line num="116" type="stmt" count="2"/>
+      <line num="117" type="stmt" count="2"/>
+      <line num="118" type="stmt" count="2"/>
+      <line num="119" type="stmt" count="2"/>
+      <line num="120" type="stmt" count="2"/>
+      <line num="121" type="stmt" count="2"/>
+      <line num="122" type="stmt" count="2"/>
+      <line num="124" type="stmt" count="1"/>
       <line num="127" type="stmt" count="1"/>
       <line num="128" type="stmt" count="1"/>
       <line num="129" type="stmt" count="1"/>
       <line num="130" type="stmt" count="1"/>
-      <line num="132" type="stmt" count="0"/>
-      <line num="134" type="stmt" count="1"/>
-      <line num="137" type="stmt" count="0"/>
-      <line num="138" type="stmt" count="0"/>
+      <line num="131" type="stmt" count="1"/>
+      <line num="132" type="stmt" count="1"/>
+      <line num="134" type="stmt" count="0"/>
+      <line num="136" type="stmt" count="1"/>
       <line num="139" type="stmt" count="0"/>
+      <line num="140" type="stmt" count="0"/>
       <line num="141" type="stmt" count="0"/>
       <line num="143" type="stmt" count="0"/>
-      <line num="144" type="stmt" count="0"/>
       <line num="145" type="stmt" count="0"/>
       <line num="146" type="stmt" count="0"/>
       <line num="147" type="stmt" count="0"/>
       <line num="148" type="stmt" count="0"/>
       <line num="149" type="stmt" count="0"/>
-      <line num="151" type="stmt" count="1"/>
-      <line num="152" type="stmt" count="1"/>
+      <line num="150" type="stmt" count="0"/>
+      <line num="151" type="stmt" count="0"/>
       <line num="153" type="stmt" count="1"/>
       <line num="154" type="stmt" count="1"/>
       <line num="155" type="stmt" count="1"/>
@@ -4473,15 +4473,17 @@
       <line num="157" type="stmt" count="1"/>
       <line num="158" type="stmt" count="1"/>
       <line num="159" type="stmt" count="1"/>
-      <line num="163" type="stmt" count="0"/>
-      <line num="169" type="method" name="purge_all" visibility="public" complexity="1" crap="2" count="0"/>
-      <line num="171" type="stmt" count="0"/>
-      <line num="172" type="stmt" count="0"/>
+      <line num="160" type="stmt" count="1"/>
+      <line num="161" type="stmt" count="1"/>
+      <line num="165" type="stmt" count="0"/>
+      <line num="171" type="method" name="purge_all" visibility="public" complexity="1" crap="2" count="0"/>
+      <line num="173" type="stmt" count="0"/>
       <line num="174" type="stmt" count="0"/>
-      <line num="175" type="stmt" count="0"/>
       <line num="176" type="stmt" count="0"/>
       <line num="177" type="stmt" count="0"/>
-      <metrics loc="180" ncloc="144" classes="1" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="92" coveredstatements="52" elements="96" coveredelements="53"/>
+      <line num="178" type="stmt" count="0"/>
+      <line num="179" type="stmt" count="0"/>
+      <metrics loc="182" ncloc="146" classes="1" methods="4" coveredmethods="1" conditionals="0" coveredconditionals="0" statements="94" coveredstatements="68" elements="98" coveredelements="69"/>
     </file>
     <file name="/home/runner/work/wp-module-performance/wp-module-performance/includes/RestApi/LinkPrefetchController.php">
       <class name="NewfoldLabs\WP\Module\Performance\RestApi\LinkPrefetchController" namespace="global">
@@ -4885,6 +4887,6 @@
       <line num="216" type="stmt" count="0"/>
       <metrics loc="218" ncloc="128" classes="0" methods="0" coveredmethods="0" conditionals="0" coveredconditionals="0" statements="53" coveredstatements="13" elements="53" coveredelements="13"/>
     </file>
-    <metrics files="84" loc="12569" ncloc="7755" classes="80" methods="456" coveredmethods="115" conditionals="0" coveredconditionals="0" statements="3935" coveredstatements="1094" elements="4391" coveredelements="1209"/>
+    <metrics files="84" loc="12571" ncloc="7757" classes="80" methods="456" coveredmethods="115" conditionals="0" coveredconditionals="0" statements="3937" coveredstatements="1110" elements="4393" coveredelements="1225"/>
   </project>
 </coverage>
