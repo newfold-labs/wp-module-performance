@@ -51,7 +51,10 @@ namespace NewfoldLabs\WP\Module\Performance\RestApi {
 namespace NewfoldLabs\WP\Module\Performance\Cache {
 	use WP_Mock;
 	use WP_Mock\Tools\TestCase;
+	use NewfoldLabs\WP\ModuleLoader\Container;
 	use Patchwork;
+
+	use function NewfoldLabs\WP\ModuleLoader\container;
 
 	/**
 	 * Test Cache Exclusion input value.
@@ -94,6 +97,12 @@ namespace NewfoldLabs\WP\Module\Performance\Cache {
 					'return' => true,
 				)
 			);
+
+			$purger = \Mockery::mock( CachePurgingService::class );
+			$purger->shouldReceive( 'purge_page_caches' )->once();
+			$container = new Container();
+			WP_Mock::onAction( 'newfold_container_set' )->with( $container )->perform( 'time' );
+			container( $container )->set( 'cachePurger', $purger );
 
 			$controller = new \NewfoldLabs\WP\Module\Performance\RestApi\CacheController();
 			$response   = $controller->update_settings( $request );

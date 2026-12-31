@@ -24,3 +24,7 @@ updated: 2026-12-30
 - **Jetpack Boost integration** from the Performance admin UI and module bootstrap ([PRESS0-5232](https://newfold.atlassian.net/browse/PRESS0-5232)).
   - Removed Advanced settings block, `sdk.jetpackboost` runtime data, `/newfold-performance/v1/jetpack/*` REST routes, and fresh-install auto-install of Jetpack Boost.
   - **Migration:** Critical CSS, minify, and defer-JS settings are managed in **Jetpack Boost** (`wp-admin/admin.php?page=jetpack-boost`) when that plugin is installed. Site Health checks may still read Jetpack Boost options when the plugin is active.
+
+### Changed
+
+- **Cache settings**: saving a new cache level or new cache exclusions now clears the page caches, including Cloudflare ([PRESS0-5364](https://newfold.atlassian.net/browse/PRESS0-5364)).
