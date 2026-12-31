@@ -199,7 +199,9 @@ class CachePurgingService {
 				if ( is_array( $terms ) ) {
 					foreach ( $terms as $term ) {
 						$term_link = get_term_link( $term );
-						$this->purge_url( $term_link );
+						if ( ! is_wp_error( $term_link ) ) {
+							$this->purge_url( $term_link );
+						}
 					}
 				}
 			}

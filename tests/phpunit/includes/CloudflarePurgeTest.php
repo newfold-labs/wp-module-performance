@@ -358,6 +358,38 @@ class CloudflarePurgeTest extends TestCase {
 		);
 	}
 
+	/** get_term_link() returns a WP_Error when a plugin or a bad term breaks the link. */
+	public function test_saving_a_post_skips_a_term_link_that_is_an_error() {
+		$post            = \Mockery::mock( 'WP_Post' );
+		$post->post_type = 'post';
+		WP_Mock::userFunction( 'get_post_type_object' )->andReturn( (object) array( 'public' => true ) );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.com/post/' );
+		WP_Mock::userFunction( 'get_post_taxonomies' )->andReturn( array( 'category' ) );
+		WP_Mock::userFunction( 'get_taxonomy' )->andReturn( (object) array( 'public' => true ) );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array( 'broken', 'news' ) );
+		WP_Mock::userFunction( 'get_term_link' )->andReturnUsing(
+			function ( $term ) {
+				return 'news' === $term ? 'https://example.com/category/news/' : new \stdClass();
+			}
+		);
+		WP_Mock::userFunction( 'is_wp_error' )->andReturnUsing( 'is_object' );
+		WP_Mock::userFunction( 'get_post_type_archive_link' )->andReturn( false );
+		WP_Mock::userFunction( 'get_the_date' )->andReturn( '26' );
+		WP_Mock::userFunction( 'get_year_link' )->andReturn( 'https://example.com/26/' );
+		$cloudflare = $this->cloudflare();
+		$service    = $this->bare( CachePurgingService::class );
+		$types      = new \ReflectionProperty( CachePurgingService::class, 'cache_types' );
+		$types->setAccessible( true );
+		$types->setValue( $service, array( $cloudflare ) );
+
+		$service->on_save_post( 'publish', 'publish', $post );
+		$this->end_request();
+
+		$this->assertCount( 1, $this->requests );
+		$body = json_decode( $this->requests[0]['args']['body'], true );
+		$this->assertSame( array( 'https://example.com/post/', 'https://example.com/category/news/', 'https://example.com/26/' ), $body['assets'] );
+	}
+
 	public function test_purge_all_link_sends_one_request_and_cleans_the_url() {
 		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
 
