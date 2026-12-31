@@ -2,15 +2,21 @@
 name: wp-module-performance
 title: Changelog
 description: Notable changes by release.
-updated: 2026-12-14
+updated: 2026-12-30
 ---
 
 # Changelog
 
 ## Unreleased
 
+### Fixed
+
+- **Cache buttons and Cloudflare**: when a plugin enables the `cloudflare` cache type, "Purge All", "Purge This Page" and "Clear Cache" now send one Cloudflare purge ([DEVSUP-157910](https://newfold.atlassian.net/browse/DEVSUP-157910)). Enabling that type no longer causes a fatal error, and purges go to `cachepurge.unifiedlayer.com`. Post, term, comment and menu changes send one too when Endurance Page Cache does not.
+- **Comments**: spam and held comments no longer purge the page cache, because they are not shown.
+
 ### Security
 
+- The "Purge All" and "Purge This Page" links now carry a nonce, so another site cannot trigger a purge through a logged-in administrator.
 - Update `predis/predis` from 3.8.0 to 3.8.1 to fix [GHSA-wv76-v8xg-gx83](https://github.com/predis/predis/security/advisories/GHSA-wv76-v8xg-gx83), and allow later 3.x releases instead of pinning one version.
 
 ### Removed

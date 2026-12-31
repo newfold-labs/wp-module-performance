@@ -36,6 +36,13 @@ class Performance {
 	const PURGE_URL = 'nfd_purge_url';
 
 	/**
+	 * URL parameter and action name of the nonce that protects the purge links.
+	 *
+	 * @var string
+	 */
+	const PURGE_NONCE = 'nfd_purge_nonce';
+
+	/**
 	* Slug used for the Performance module's admin page.
 	*
 	* @var string
@@ -230,12 +237,14 @@ class Performance {
 
 			$cache_level = get_cache_level();
 			if ( $cache_level > 0 ) {
+				$nonce = wp_create_nonce( self::PURGE_NONCE );
+
 				$wp_admin_bar->add_node(
 					array(
 						'id'     => 'nfd_purge_menu-purge_all',
 						'title'  => __( 'Purge All', 'wp-module-performance' ),
 						'parent' => 'nfd_purge_menu',
-						'href'   => apply_filters( 'nfd_build_url', add_query_arg( array( self::PURGE_ALL => true ) ) ),
+						'href'   => apply_filters( 'nfd_build_url', $this->purge_link( self::PURGE_ALL, $nonce ) ),
 					)
 				);
 
@@ -245,7 +254,7 @@ class Performance {
 							'id'     => 'nfd_purge_menu-purge_single',
 							'title'  => __( 'Purge This Page', 'wp-module-performance' ),
 							'parent' => 'nfd_purge_menu',
-							'href'   => apply_filters( 'nfd_build_url', add_query_arg( array( self::PURGE_URL => true ) ) ),
+							'href'   => apply_filters( 'nfd_build_url', $this->purge_link( self::PURGE_URL, $nonce ) ),
 						)
 					);
 				}
@@ -260,6 +269,23 @@ class Performance {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Build a purge link for the current page.
+	 *
+	 * @param string $param The purge parameter, self::PURGE_ALL or self::PURGE_URL.
+	 * @param string $nonce The nonce to add.
+	 *
+	 * @return string
+	 */
+	private function purge_link( $param, $nonce ) {
+		return add_query_arg(
+			array(
+				$param            => true,
+				self::PURGE_NONCE => $nonce,
+			)
+		);
 	}
 
 	/**

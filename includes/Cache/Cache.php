@@ -30,18 +30,30 @@ class Cache {
 	public function __construct( Container $container ) {
 		$this->container = $container;
 
+		$container->set( 'hasMustUsePlugin', file_exists( WPMU_PLUGIN_DIR . '/endurance-page-cache.php' ) );
+
 		$cacheManager = new CacheManager( $container );
-		$cachePurger  = new CachePurgingService( $cacheManager->get_instances() );
+		$cachePurger  = new CachePurgingService( $cacheManager->get_instances(), $this->epc_purges_content_changes() );
 
 		$container->set( 'cachePurger', $cachePurger );
 
 		new CacheExclusion( $container );
 
-		$container->set( 'hasMustUsePlugin', file_exists( WPMU_PLUGIN_DIR . '/endurance-page-cache.php' ) );
-
 		$this->hooks();
 
 		add_filter( 'newfold-runtime', array( $this, 'add_to_runtime' ), 100 );
+	}
+
+	/**
+	 * Check if Endurance Page Cache purges Cloudflare for content changes in this request.
+	 *
+	 * It adds none of its content hooks when WP-Cron runs over HTTP, which is
+	 * how scheduled posts are published.
+	 *
+	 * @return bool
+	 */
+	private function epc_purges_content_changes() {
+		return $this->container->get( 'hasMustUsePlugin' ) && ! isset( $_GET['doing_wp_cron'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 
 	/**

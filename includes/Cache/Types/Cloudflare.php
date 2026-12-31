@@ -11,20 +11,19 @@ use NewfoldLabs\WP\ModuleLoader\Container;
 class Cloudflare extends CacheBase implements Purgeable {
 
 	/**
-	 * Dependency injection container.
+	 * Cache Purge API endpoint.
 	 *
-	 * @var Container
+	 * @var string
 	 */
-	protected $container;
+	const PURGE_API_URL = 'https://cachepurge.unifiedlayer.com/v0/purge';
 
 	/**
-	 * Cloudflare constructor.
+	 * URLs to purge at the end of the request. Null when nothing is queued, and
+	 * an empty array when everything should be purged.
 	 *
-	 * @param Container $container Dependency injection container.
+	 * @var string[]|null
 	 */
-	public function __construct( Container $container ) {
-		$this->container = $container;
-	}
+	private $queue = null;
 
 	/**
 	 * Whether or not the code for this cache type should be loaded.
@@ -74,7 +73,7 @@ class Cloudflare extends CacheBase implements Purgeable {
 	 */
 	public function purge_all() {
 		if ( $this->isCoudflareEnabled() ) {
-			$this->purgeRequest();
+			$this->enqueue( array() );
 		}
 	}
 
@@ -85,7 +84,35 @@ class Cloudflare extends CacheBase implements Purgeable {
 	 */
 	public function purge_url( $url ) {
 		if ( $this->isCoudflareEnabled() ) {
-			$this->purgeRequest( array( $url ) );
+			$this->enqueue( array( $url ) );
+		}
+	}
+
+	/**
+	 * Queue a purge, so that a request which purges several URLs sends one call.
+	 *
+	 * @param string[] $urls URLs to purge, or an empty array for everything.
+	 */
+	private function enqueue( array $urls ) {
+		if ( null === $this->queue ) {
+			// Runs after every callback of the shutdown action, so a purge requested by one of those is sent too.
+			register_shutdown_function( array( $this, 'send_queue' ) );
+			$this->queue = $urls;
+		} elseif ( ! $urls || ! $this->queue ) {
+			$this->queue = array();
+		} else {
+			$this->queue = array_values( array_unique( array_merge( $this->queue, $urls ) ) );
+		}
+	}
+
+	/**
+	 * Send the queued purge.
+	 */
+	public function send_queue() {
+		if ( null !== $this->queue ) {
+			$urls        = $this->queue;
+			$this->queue = null;
+			$this->purgeRequest( $urls );
 		}
 	}
 
@@ -122,7 +149,6 @@ class Cloudflare extends CacheBase implements Purgeable {
 				$headerName    => 1,
 				'Content-Type' => 'application/json',
 			),
-			'sslverify'  => false,
 			'user-agent' => "WordPress/{$wp_version}; {$host}; {$plugin_brand}/v{$plugin_version}",
 		);
 
@@ -132,6 +158,6 @@ class Cloudflare extends CacheBase implements Purgeable {
 			$args['timeout']  = 0.01;
 		}
 
-		wp_remote_post( 'https://cachepurge.bluehost.com/v0/purge?' . $queryString, $args );
+		wp_remote_post( self::PURGE_API_URL . '?' . $queryString, $args );
 	}
 }
