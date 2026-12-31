@@ -98,6 +98,7 @@ class CacheController {
 			}
 			$result = update_option( CacheExclusion::OPTION_CACHE_EXCLUSION, $normalized );
 			if ( $result ) {
+				container()->get( 'cachePurger' )->purge_page_caches();
 				return new \WP_REST_Response( array( 'result' => true ), 200 );
 			}
 			return new \WP_REST_Response( array( 'result' => false ), 400 );
@@ -111,6 +112,7 @@ class CacheController {
 				if ( $cache_level <= 0 ) {
 					ObjectCache::disable();
 				}
+				container()->get( 'cachePurger' )->purge_page_caches();
 				return new \WP_REST_Response(
 					array(
 						'result'      => true,
