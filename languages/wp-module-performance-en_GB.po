@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-14T16:34:06+00:00\n"
+"PO-Revision-Date: 2026-12-31T10:39:52+00:00\n"
 "Language: en_GB\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: wp-module-performance\n"
@@ -826,25 +826,25 @@ msgstr "Newfold CLI: Invalid %s provided to NFD_WPCLI::add_command()."
 msgid "Newfold CLI: The handler class %s does not exist."
 msgstr "Newfold CLI: The handler class %s does not exist."
 
-#: includes/Performance.php:227
+#: includes/Performance.php:234
 msgid "Caching"
 msgstr "Caching"
 
-#: includes/Performance.php:236
+#: includes/Performance.php:245
 msgid "Purge All"
 msgstr "Purge All"
 
-#: includes/Performance.php:246
+#: includes/Performance.php:255
 msgid "Purge This Page"
 msgstr "Purge This Page"
 
-#: includes/Performance.php:257
+#: includes/Performance.php:266
 msgid "Cache Settings"
 msgstr "Cache Settings"
 
-#: includes/Performance.php:273
-#: includes/Performance.php:274
+#: includes/Performance.php:299
 #: includes/Performance.php:300
+#: includes/Performance.php:326
 #: build/performance/performance.min.js:2
 msgid "Performance"
 msgstr "Performance"
@@ -853,7 +853,7 @@ msgstr "Performance"
 msgid "Invalid cache exclusion format."
 msgstr "Invalid cache exclusion format."
 
-#: includes/RestApi/CacheController.php:176
+#: includes/RestApi/CacheController.php:178
 msgid "Cache purged"
 msgstr "Cache purged"
 
