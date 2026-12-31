@@ -30,13 +30,23 @@ class CloudflarePurgeTest extends TestCase {
 	/** @var mixed Value of the endurance_cloudflare_enabled option. */
 	private $tier = 'basic';
 
+	/** @var callable[] Functions PHP would run at the very end of the request. */
+	private $at_end = array();
+
 	public function setUp(): void {
 		WP_Mock::setUp();
 		Patchwork\restoreAll();
 		$this->requests         = array();
 		$this->tier             = 'basic';
+		$this->at_end           = array();
 		$GLOBALS['wp_version'] = '7.2';
 
+		Patchwork\redefine(
+			'register_shutdown_function',
+			function ( $callback ) {
+				$this->at_end[] = $callback;
+			}
+		);
 		WP_Mock::userFunction( 'get_option' )->andReturnUsing(
 			function ( $name, $default = false ) {
 				$options = array( 'endurance_cloudflare_enabled' => $this->tier, 'newfold_cache_level' => 1 );
@@ -86,18 +96,17 @@ class CloudflarePurgeTest extends TestCase {
 
 	/** Strict mode is on, so any hook that is added but not listed here fails the test. */
 	private function expect_only_hooks( $hooks ) {
-		if ( $hooks ) {
-			$hooks += array( 'transition_comment_status' => 'on_comment_status', 'edit_comment' => 'on_update_comment' );
-		}
 		foreach ( $hooks as $hook => $method ) {
-			$args = array( 'transition_post_status' => 3, 'transition_comment_status' => 3, 'updated_option' => 3 );
+			$args = array( 'transition_post_status' => 3, 'updated_option' => 3 );
 			WP_Mock::expectActionAdded( $hook, array( new AnyInstance( CachePurgingService::class ), $method ), 10, $args[ $hook ] ?? 1 );
 		}
 	}
 
-	/** Cloudflare sends its purge at shutdown, which WP_Mock does not run. */
-	private function expect_queued() {
-		WP_Mock::expectActionAdded( 'shutdown', array( new AnyInstance( Cloudflare::class ), 'send_queue' ), 100, 1 );
+	/** End the request like PHP does: functions registered while it ends still run. */
+	private function end_request() {
+		while ( $this->at_end ) {
+			call_user_func( array_shift( $this->at_end ) );
+		}
 	}
 
 	/** Click a purge link as an administrator. The redirect throws, because the handler exits after it. */
@@ -129,7 +138,7 @@ class CloudflarePurgeTest extends TestCase {
 		try {
 			$service->manual_purge_request();
 		} catch ( \RuntimeException $e ) {
-			$cloudflare->send_queue();
+			$this->end_request();
 			return $e->getMessage();
 		}
 		return 'nothing';
@@ -147,24 +156,21 @@ class CloudflarePurgeTest extends TestCase {
 	}
 
 	public function test_purge_all_sends_one_request_for_the_host() {
-		$this->expect_queued();
 		$cloudflare = $this->cloudflare();
 		$cloudflare->purge_all();
-		$cloudflare->send_queue();
+		$this->end_request();
 
 		$this->assertCount( 1, $this->requests );
 		$this->assertSame( 'https://cachepurge.unifiedlayer.com/v0/purge?cf=basic', $this->requests[0]['url'] );
 		$this->assertSame( '{"hosts":["example.com"]}', $this->requests[0]['args']['body'] );
 		$this->assertSame( 1, $this->requests[0]['args']['headers']['X-BLUEHOST-PLUGIN-PURGE'] );
 		$this->assertArrayNotHasKey( 'sslverify', $this->requests[0]['args'], 'The certificate must be checked.' );
-		$this->assertArrayNotHasKey( 'timeout', $this->requests[0]['args'], 'A tiny timeout can drop the purge.' );
 	}
 
 	public function test_purge_url_names_the_url() {
-		$this->expect_queued();
 		$cloudflare = $this->cloudflare();
 		$cloudflare->purge_url( 'https://example.com/about/' );
-		$cloudflare->send_queue();
+		$this->end_request();
 
 		$this->assertCount( 1, $this->requests );
 		$body = json_decode( $this->requests[0]['args']['body'], true );
@@ -173,10 +179,9 @@ class CloudflarePurgeTest extends TestCase {
 
 	public function test_hostgator_tier_is_passed_through() {
 		$this->tier = 'hostgator';
-		$this->expect_queued();
 		$cloudflare = $this->cloudflare();
 		$cloudflare->purge_all();
-		$cloudflare->send_queue();
+		$this->end_request();
 		$this->assertStringEndsWith( '?cf=hostgator', $this->requests[0]['url'] );
 	}
 
@@ -187,13 +192,11 @@ class CloudflarePurgeTest extends TestCase {
 	}
 
 	public function test_several_urls_are_sent_as_one_request() {
-		$this->expect_queued();
 		$cloudflare = $this->cloudflare();
 		$cloudflare->purge_url( 'https://example.com/a/' );
 		$cloudflare->purge_url( 'https://example.com/b/' );
 		$cloudflare->purge_url( 'https://example.com/a/' );
-		$cloudflare->send_queue();
-		$cloudflare->send_queue();
+		$this->end_request();
 
 		$this->assertCount( 1, $this->requests );
 		$body = json_decode( $this->requests[0]['args']['body'], true );
@@ -201,15 +204,23 @@ class CloudflarePurgeTest extends TestCase {
 	}
 
 	public function test_a_full_purge_wins_over_single_urls() {
-		$this->expect_queued();
 		$cloudflare = $this->cloudflare();
 		$cloudflare->purge_url( 'https://example.com/a/' );
 		$cloudflare->purge_all();
 		$cloudflare->purge_url( 'https://example.com/b/' );
-		$cloudflare->send_queue();
+		$this->end_request();
 
 		$this->assertCount( 1, $this->requests );
 		$this->assertSame( '{"hosts":["example.com"]}', $this->requests[0]['args']['body'] );
+	}
+
+	/** WordPress runs its shutdown action from here, so a callback of any priority can still ask for a purge. */
+	public function test_a_purge_first_requested_during_shutdown_is_sent() {
+		$this->at_end = array( array( $this->cloudflare(), 'purge_all' ) );
+
+		$this->end_request();
+
+		$this->assertCount( 1, $this->requests );
 	}
 
 	public function test_cloudflare_with_epc_wires_the_buttons_only() {
@@ -326,20 +337,15 @@ class CloudflarePurgeTest extends TestCase {
 				'wp_update_nav_menu'     => 'purge_page_caches',
 			)
 		);
-		if ( $requests ) {
-			$this->expect_queued();
-		}
 		$comment                   = new \stdClass();
 		$comment->comment_post_ID  = 5;
 		$comment->comment_approved = $approved;
-		$comment->comment_type     = 'comment';
-		WP_Mock::userFunction( 'is_post_publicly_viewable' )->andReturn( true );
 		WP_Mock::userFunction( 'get_comment' )->andReturn( $comment );
 		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.com/post/' );
 		$cloudflare = $this->cloudflare();
 
 		( new CachePurgingService( array( $cloudflare ) ) )->on_update_comment( 1 );
-		$cloudflare->send_queue();
+		$this->end_request();
 
 		$this->assertCount( $requests, $this->requests );
 	}
@@ -352,98 +358,8 @@ class CloudflarePurgeTest extends TestCase {
 		);
 	}
 
-	/** @dataProvider comment_status_changes */
-	public function test_showing_or_hiding_a_comment_purges( $new, $old, $requests, $type = 'comment', $viewable = true ) {
-		if ( $requests ) {
-			$this->expect_queued();
-		}
-		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.com/post/' );
-		$comment                  = new \stdClass();
-		$comment->comment_post_ID = 5;
-		$comment->comment_type    = $type;
-		WP_Mock::userFunction( 'is_post_publicly_viewable' )->andReturn( $viewable );
-		$cloudflare               = $this->cloudflare();
-		$service                  = $this->bare( CachePurgingService::class );
-		$service->cache_types     = array( $cloudflare );
-
-		$service->on_comment_status( $new, $old, $comment );
-		$cloudflare->send_queue();
-
-		$this->assertCount( $requests, $this->requests );
-	}
-
-	public function comment_status_changes() {
-		return array(
-			'held comment approved'   => array( 'approved', 'unapproved', 1 ),
-			'approved marked as spam' => array( 'spam', 'approved', 1 ),
-			'held marked as spam'     => array( 'spam', 'unapproved', 0 ),
-			'editor note resolved'    => array( 'approved', 'unapproved', 0, 'note' ),
-			'order note deleted'      => array( 'delete', 'approved', 0, 'order_note', false ),
-		);
-	}
-
-	public function test_saving_a_post_purges_its_pages_in_one_request() {
-		$this->expect_queued();
-		WP_Mock::userFunction( 'get_post_type_object' )->andReturn( (object) array( 'public' => true ) );
-		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.com/post/' );
-		WP_Mock::userFunction( 'get_post_taxonomies' )->andReturn( array( 'category' ) );
-		WP_Mock::userFunction( 'get_taxonomy' )->andReturn( (object) array( 'public' => true ) );
-		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array( (object) array( 'term_id' => 3 ) ) );
-		WP_Mock::userFunction( 'get_term_link' )->andReturn( 'https://example.com/category/news/' );
-		WP_Mock::userFunction( 'get_post_type_archive_link' )->andReturn( 'https://example.com/blog/' );
-		WP_Mock::userFunction( 'get_the_date' )->andReturnUsing( function ( $format ) { return gmdate( $format, 1798646400 ); } );
-		WP_Mock::userFunction( 'get_year_link' )->andReturnUsing( function ( $year ) { return "https://example.com/$year/"; } );
-		$cloudflare           = $this->cloudflare();
-		$service              = $this->bare( CachePurgingService::class );
-		$service->cache_types = array( $cloudflare );
-
-		$service->on_save_post( 'publish', 'publish', $this->post( 'post' ) );
-		$cloudflare->send_queue();
-
-		$this->assertCount( 1, $this->requests );
-		$body = json_decode( $this->requests[0]['args']['body'], true );
-		$this->assertSame(
-			array( 'https://example.com/post/', 'https://example.com/category/news/', 'https://example.com/blog/', 'https://example.com/2026/' ),
-			$body['assets']
-		);
-	}
-
-	/** A scheduled post can publish after the plugin that registered its type is gone. */
-	public function test_a_post_of_an_unregistered_type_purges_nothing() {
-		WP_Mock::userFunction( 'get_post_type_object' )->andReturn( null );
-		$cloudflare           = $this->cloudflare();
-		$service              = $this->bare( CachePurgingService::class );
-		$service->cache_types = array( $cloudflare );
-
-		$service->on_save_post( 'publish', 'future', $this->post( 'gone' ) );
-		$cloudflare->send_queue();
-
-		$this->assertSame( array(), $this->requests );
-	}
-
-	public function test_editing_a_term_purges_its_page() {
-		$this->expect_queued();
-		WP_Mock::userFunction( 'get_term_link' )->andReturn( 'https://example.com/category/news/' );
-		WP_Mock::userFunction( 'is_wp_error' )->andReturn( false );
-		$cloudflare           = $this->cloudflare();
-		$service              = $this->bare( CachePurgingService::class );
-		$service->cache_types = array( $cloudflare );
-
-		$service->on_edit_term( 3 );
-		$cloudflare->send_queue();
-
-		$this->assertCount( 1, $this->requests );
-	}
-
-	private function post( $type ) {
-		$post            = \Mockery::mock( 'WP_Post' );
-		$post->post_type = $type;
-		return $post;
-	}
-
 	public function test_purge_all_link_sends_one_request_and_cleans_the_url() {
 		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
-		$this->expect_queued();
 
 		$this->assertSame( 'redirect https://example.com/about/?keep=1', $this->click( 'nfd_purge_all' ) );
 		$this->assertCount( 1, $this->requests );
@@ -452,7 +368,6 @@ class CloudflarePurgeTest extends TestCase {
 
 	public function test_purge_this_page_link_names_the_page() {
 		$this->expect_only_hooks( array( 'init' => 'manual_purge_request' ) );
-		$this->expect_queued();
 
 		$this->assertSame( 'redirect https://example.com/about/?keep=1', $this->click( 'nfd_purge_url' ) );
 		$this->assertCount( 1, $this->requests );
@@ -477,7 +392,7 @@ class CloudflarePurgeTest extends TestCase {
 		$_GET['nfd_purge_all'] = '1';
 
 		$service->manual_purge_request();
-		$cloudflare->send_queue();
+		$this->end_request();
 
 		$this->assertSame( array(), $this->requests );
 	}

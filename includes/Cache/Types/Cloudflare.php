@@ -95,7 +95,8 @@ class Cloudflare extends CacheBase implements Purgeable {
 	 */
 	private function enqueue( array $urls ) {
 		if ( null === $this->queue ) {
-			\add_action( 'shutdown', array( $this, 'send_queue' ), 100 );
+			// Runs after every callback of the shutdown action, so a purge requested by one of those is sent too.
+			register_shutdown_function( array( $this, 'send_queue' ) );
 			$this->queue = $urls;
 		} elseif ( ! $urls || ! $this->queue ) {
 			$this->queue = array();
@@ -154,6 +155,7 @@ class Cloudflare extends CacheBase implements Purgeable {
 		// If WP_DEBUG is enabled, we want to wait for a response.
 		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
 			$args['blocking'] = false;
+			$args['timeout']  = 0.01;
 		}
 
 		wp_remote_post( self::PURGE_API_URL . '?' . $queryString, $args );

@@ -40,10 +40,6 @@ class CachePurgingService {
 		// Handle manual purge requests
 		add_action( 'init', array( $this, 'manual_purge_request' ) );
 
-		// Endurance Page Cache only covers new comments, so these are always ours.
-		add_action( 'transition_comment_status', array( $this, 'on_comment_status' ), 10, 3 );
-		add_action( 'edit_comment', array( $this, 'on_update_comment' ) );
-
 		$only_cloudflare = $this->only_purges_cloudflare();
 
 		// Avoid a second Cloudflare purge for the same change.
@@ -180,8 +176,7 @@ class CachePurgingService {
 	public function on_save_post( $oldStatus, $newStatus, \WP_Post $post ) {
 
 		// Skip purging for non-public post types
-		$post_type = get_post_type_object( $post->post_type );
-		if ( ! $post_type || ! $post_type->public ) {
+		if ( ! get_post_type_object( $post->post_type )->public ) {
 			return;
 		}
 
@@ -217,7 +212,7 @@ class CachePurgingService {
 		}
 
 		// Purge date archive URL when post is updated.
-		$year_archive = get_year_link( (int) get_the_date( 'Y', $post ) );
+		$year_archive = get_year_link( (int) get_the_date( 'y', $post ) );
 		$this->purge_url( $year_archive );
 	}
 
@@ -234,45 +229,17 @@ class CachePurgingService {
 	}
 
 	/**
-	 * Purge a single post when a comment is added or edited. Spam and held comments are not shown, so they are skipped.
+	 * Purge a single post when a comment is added. Spam and held comments are not shown, so they are skipped.
 	 *
 	 * @param  int $commentId  ID of the comment.
 	 */
 	public function on_update_comment( $commentId ) {
 		$comment = get_comment( $commentId );
-		if ( $comment && '1' === (string) $comment->comment_approved ) {
-			$this->purge_post_of_comment( $comment );
-		}
-	}
-
-	/**
-	 * Purge a single post when one of its comments is shown or hidden, for example approved or marked as spam.
-	 *
-	 * @param string      $new_status New comment status.
-	 * @param string      $old_status Old comment status.
-	 * @param \WP_Comment $comment    The comment.
-	 */
-	public function on_comment_status( $new_status, $old_status, $comment ) {
-		if ( 'approved' === $new_status || 'approved' === $old_status ) {
-			$this->purge_post_of_comment( $comment );
-		}
-	}
-
-	/**
-	 * Purge the post a comment belongs to, if visitors can see both.
-	 *
-	 * Editor notes and WooCommerce order notes are stored as comments too.
-	 *
-	 * @param \WP_Comment $comment The comment.
-	 */
-	private function purge_post_of_comment( $comment ) {
-		if ( 'note' === $comment->comment_type || ! is_post_publicly_viewable( (int) $comment->comment_post_ID ) ) {
-			return;
-		}
-
-		$post_url = get_permalink( $comment->comment_post_ID );
-		if ( $post_url ) {
-			$this->purge_url( $post_url );
+		if ( $comment && property_exists( $comment, 'comment_post_ID' ) && '1' === (string) $comment->comment_approved ) {
+			$postUrl = get_permalink( $comment->comment_post_ID );
+			if ( $postUrl ) {
+				$this->purge_url( $postUrl );
+			}
 		}
 	}
 
